@@ -1,13 +1,11 @@
-
 import { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signUp } from '../../services/authService';
 import { UserContext } from '../../contexts/UserContext';
 import styles from './CircleSignUpForm.module.css';
 
 const SignUpForm = () => {
   const navigate = useNavigate();
-  const { setUser } = useContext(UserContext);
+  const { signUp } = useContext(UserContext);
   const [message, setMessage] = useState('');
   const [formData, setFormData] = useState({
     email: '',
@@ -26,17 +24,15 @@ const SignUpForm = () => {
   const handleSubmit = async (evt) => {
     evt.preventDefault();
     try {
-      const newUser = await signUp(formData);
-      setUser(newUser);
+      await signUp({ email, username, password });
       navigate('/');
     } catch (err) {
       setMessage(err.message);
     }
   };
 
-  const isFormInvalid = () => {
-    return !email || !username || !password || password !== passwordConf;
-  };
+  const isFormInvalid = () =>
+    !email || !username || !password || password !== passwordConf;
 
   return (
     <main className={styles.container}>
@@ -46,47 +42,19 @@ const SignUpForm = () => {
           <p>{message}</p>
           <div>
             <label htmlFor='email'>Email:</label>
-            <input
-              type='text'
-              name='email'
-              value={email}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <input type='text' name='email' value={email} onChange={handleChange} required autoComplete='off' />
           </div>
           <div>
             <label htmlFor='username'>Username:</label>
-            <input
-              type='text'
-              name='username'
-              value={username}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <input type='text' name='username' value={username} onChange={handleChange} required autoComplete='off' />
           </div>
           <div>
             <label htmlFor='password'>Password:</label>
-            <input
-              type='password'
-              name='password'
-              value={password}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <input type='password' name='password' value={password} onChange={handleChange} required autoComplete='off' />
           </div>
           <div>
             <label htmlFor='passwordConf'>Confirm Password:</label>
-            <input
-              type='password'
-              name='passwordConf'
-              value={passwordConf}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <input type='password' name='passwordConf' value={passwordConf} onChange={handleChange} required autoComplete='off' />
           </div>
           <button type='submit' disabled={isFormInvalid()}>Sign Up</button>
           <button type='button' onClick={() => navigate('/')}>Cancel</button>

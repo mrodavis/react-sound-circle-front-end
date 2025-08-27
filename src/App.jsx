@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router';
+import { Routes, Route, useNavigate, Navigate } from 'react-router';
 
 import NavBar from './components/NavBar/NavBar';
 import CircleSignUpForm from './components/SignUpForm/CircleSignUpForm';
@@ -8,72 +8,103 @@ import Landing from './components/Landing/Landing';
 import SoundByteList from './components/SoundByteList/SoundByteList';
 import SoundByteDetails from './components/SoundByteDetails/SoundByteDetails';
 import SoundByteForm from './components/SoundByteForm/SoundByteForm';
+import Playlist from './components/Playlist/Playlist.jsx';
 
 import { UserContext } from './contexts/UserContext';
+import { api } from './services/api';
 
-import * as soundCircleService from './services/soundCircleService';
+function Protected({ children }) {
+  const { user } = useContext(UserContext);
+  return user ? children : <Navigate to="/sign-in" replace />;
+}
 
 const App = () => {
-  const { user, setUser } = useContext(UserContext);
+  const { user } = useContext(UserContext);
   const [soundBytes, setSoundBytes] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
-    const fetchAllSoundBytes = async () => {
-      const soundBytesData = await soundCircleService.index();
-
-      // update to set state:
-      setSoundBytes(soundBytesData);
+    const load = async () => {
+      try {
+        const data = await api.listSoundBytes();
+        const items = Array.isArray(data) ? data : (data?.items || []);
+        setSoundBytes(items);
+      } catch (e) {
+        console.error(e);
+      }
     };
-    if (user) fetchAllSoundBytes();
+    if (user) load();
   }, [user]);
-  
-  const handleAddSoundByte = async (soundByteFormData) => {
-    const newSoundByte = await soundCircleService.create(soundByteFormData);
-    setSoundBytes([newSoundByte, ...soundBytes]);
-    navigate('/soundbytes');
+
+  const handleAddSoundByte = async (payload) => {
+    const created = await api.createSoundByte(payload);
+    setSoundBytes((prev) => [created, ...prev]);
+    navigate('/sound-bytes');
   };
 
   const handleDeleteSoundByte = async (soundByteId) => {
-    const deletedSoundByte = await soundCircleService.deleteSoundByte(soundByteId);
-    setSoundBytes(soundBytes.filter((soundByte) => soundByte._id !== deletedSoundByte._id));
-    navigate('/soundbytes');
+    await api.deleteSoundByte(soundByteId);
+    setSoundBytes((prev) => prev.filter((sb) => sb._id !== soundByteId));
+    navigate('/sound-bytes');
   };
 
-  const handleUpdateSoundByte = async (soundByteId, soundByteFormData) => {
-  const updatedSoundByte = await soundCircleService.update(soundByteId, soundByteFormData);
-  setSoundBytes(soundBytes.map((soundByte) => (soundByteId === soundByte._id ? updatedSoundByte : soundByte)));
-  navigate(`/soundbhytes/${soundByteId}`);
-};
-
-
-
-  const handleSignOut = () => {
-    setUser(null);
-    navigate('/');
+  const handleUpdateSoundByte = async (soundByteId, payload) => {
+    const updated = await api.updateSoundByte(soundByteId, payload);
+    setSoundBytes((prev) => prev.map((sb) => (sb._id === soundByteId ? updated : sb)));
+    navigate(`/sound-bytes/${soundByteId}`);
   };
 
   return (
     <>
-  <NavBar user={user} handleSignOut={handleSignOut}/>
+      <NavBar />
       <Routes>
-  <Route path='/' element={<Landing />} />
-        {user ? (
-          <>
-            <Route path='/soundbytes' element={<SoundByteList soundBytes={soundBytes}/>} />
-            <Route path='/soundBytes/:soundByteId' element={<SoundByteDetails handleDeleteSoundByte={handleDeleteSoundByte}/>} />
-            <Route path='/soundbytes/new' element={<SoundByteForm handleAddSoundByte={handleAddSoundByte} />} />
-            <Route path='/soundbytes/:soundByteId/edit' element={<SoundByteForm handleUpdateSoundByte={handleUpdateSoundByte}/>} />
-          </>
-        ) : (
-          <>
-            {/* Non-user routes (available only to guests) */}
-            <Route path='/sign-up' element={<CircleSignUpForm />} />
-            <Route path='/sign-in' element={<CircleSignInForm />} />
-          </>
-        )}
-      </Routes>
-    </>
+        {/* public */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/sign-up" element={<CircleSignUpForm />} />
+        <Route path="/sign-in" element={<CircleSignInForm />} />
+
+        {/* protected */}
+        <Route
+          path="/sound-bytes"
+          element={
+            <Protected>
+              <SoundByteList soundBytes={soundBytes} />
+            </Protected>
+          }
+        />
+        <Route
+          path="/sound-bytes/new"
+          element={
+            <Protected>
+              <SoundByteForm handleAddSoundByte={handleAddSoundByte} />
+            </Protected>
+          }
+        />
+        <Route
+          path="/sound-bytes/:soundByteId"
+          element={
+            <Protected>
+              <SoundByteDetails handleDeleteSoundByte={handleDeleteSoundByte} />
+            </Protected>
+          }
+        />
+        <Route
+          path="/sound-bytes/:soundByteId/edit"
+          element={
+            <Protected>
+              <SoundByteForm handleUpdateSoundByte={handleUpdateSoundByte} />
+            </Protected>
+          }
+        />
+      
+        <Route 
+          path="/me/jukebox" 
+          element={
+          <Playlist />
+          } 
+        />
+         </Routes>
+      </>
   );
 };
 

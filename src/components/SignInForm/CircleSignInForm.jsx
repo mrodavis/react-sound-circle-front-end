@@ -1,75 +1,47 @@
-
 import { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { signIn } from '../../services/authService';
 import { UserContext } from '../../contexts/UserContext';
-import styles from './CircleSignInForm.module.css';
+import styles from './CircleSignInForm.module.css'; // keep your existing css module if present
 
-const SignInForm = () => {
+export default function CircleSignInForm() {
   const navigate = useNavigate();
-  const { setUser } = useContext(UserContext);
+  const { signIn } = useContext(UserContext);
   const [message, setMessage] = useState('');
-  const [formData, setFormData] = useState({
-    username: '',
-    password: '',
-  });
+  const [form, set] = useState({ emailOrUsername: '', password: '' });
 
-  const { username, password } = formData;
+  const handleChange = (e) => set({ ...form, [e.target.name]: e.target.value });
 
-  const handleChange = (evt) => {
-    setMessage('');
-    setFormData({ ...formData, [evt.target.name]: evt.target.value });
-  };
-
-  const handleSubmit = async (evt) => {
-    evt.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     try {
-      const signedInUser = await signIn(formData);
-      setUser(signedInUser);
+      setMessage('');
+      await signIn(form);
       navigate('/');
     } catch (err) {
       setMessage(err.message);
     }
   };
 
-  const isFormInvalid = () => {
-    return !username || !password;
-  };
+  const disabled = !form.emailOrUsername || !form.password;
 
   return (
-    <main className={styles.container}>
+    <main className={styles?.container || ''}>
       <section>
-        <form onSubmit={handleSubmit} autoComplete='off'>
+        <form onSubmit={handleSubmit} autoComplete="off">
           <h1>Log In</h1>
           <p>{message}</p>
           <div>
-            <label htmlFor='username'>Username:</label>
-            <input
-              type='text'
-              name='username'
-              value={username}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <label htmlFor="emailOrUsername">Email or Username:</label>
+            <input name="emailOrUsername" value={form.emailOrUsername} onChange={handleChange} required />
           </div>
           <div>
-            <label htmlFor='password'>Password:</label>
-            <input
-              type='password'
-              name='password'
-              value={password}
-              onChange={handleChange}
-              required
-              autoComplete='off'
-            />
+            <label htmlFor="password">Password:</label>
+            <input type="password" name="password" value={form.password} onChange={handleChange} required />
           </div>
-          <button type='submit' disabled={isFormInvalid()}>Log In</button>
-          <button type='button' onClick={() => navigate('/')}>Cancel</button>
+          <button type="submit" disabled={disabled}>Log In</button>
+          <button type="button" onClick={() => navigate('/')}>Cancel</button>
         </form>
       </section>
     </main>
   );
-};
-
-export default SignInForm;
+}
